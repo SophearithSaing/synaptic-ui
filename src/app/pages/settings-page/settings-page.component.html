@@ -2,7 +2,10 @@
   <syn-container>
     <syn-stack page>
       <syn-section-header title="Settings" headingId="settings-title" />
-      <section aria-labelledby="provider-title" [attr.aria-busy]="busy()">
+      <section
+        aria-labelledby="provider-title"
+        [attr.aria-busy]="busy() || testing()"
+      >
         <syn-stack>
           <syn-section-header
             title="AI provider"
@@ -57,7 +60,7 @@
                     <syn-button
                       [label]="connection.linked
                         ? 'Reconnect ChatGPT' : 'Link ChatGPT'"
-                      [disabled]="busy()"
+                      [disabled]="busy() || testing()"
                       (buttonClick)="link()"
                     />
                   }
@@ -65,7 +68,7 @@
                     <syn-button
                       label="Unlink"
                       variant="secondary"
-                      [disabled]="busy()"
+                      [disabled]="busy() || testing()"
                       (buttonClick)="unlink()"
                     />
                   }
@@ -77,10 +80,52 @@
             <syn-button
               label="Refresh connection"
               variant="secondary"
-              [disabled]="busy()"
+              [disabled]="busy() || testing()"
               (buttonClick)="refresh()"
             />
           </div>
+          <syn-card>
+            <syn-stack>
+              <h3 class="syn-heading-md">Test AI connection</h3>
+              <p>
+                Sends a real, small prompt using your active provider and
+                consumes usage. A failed ChatGPT request will not fall back
+                to Together AI.
+              </p>
+              <div class="syn-inline-row">
+                <syn-button
+                  [label]="testing()
+                    ? 'Testing AI connection…' : 'Test AI connection'"
+                  variant="secondary"
+                  [disabled]="busy() || testing()"
+                  (buttonClick)="testConnection()"
+                />
+              </div>
+              <div role="status" aria-live="polite">
+                @if (testing()) {
+                  <p>Waiting for the AI provider…</p>
+                }
+                @if (testResult(); as result) {
+                  <syn-stack>
+                    <p class="syn-kicker">Backend metadata</p>
+                    <p>Provider: {{ result.provider }}</p>
+                    <p>Model: {{ result.model }}</p>
+                    <p>Thinking effort: {{ result.thinkingEffort }}</p>
+                    <p>
+                      Thinking effort is not explicitly configured.
+                      Provider-default does not identify the provider's
+                      internal setting.
+                    </p>
+                    <p class="syn-kicker">Raw completion text</p>
+                    <p class="settings-test-reply">{{ result.reply }}</p>
+                  </syn-stack>
+                }
+              </div>
+              @if (testError()) {
+                <p class="syn-error-message" role="alert">{{ testError() }}</p>
+              }
+            </syn-stack>
+          </syn-card>
         </syn-stack>
       </section>
     </syn-stack>
