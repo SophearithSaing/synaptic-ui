@@ -153,6 +153,14 @@ export class AppNavbarComponent {
       },
     ];
 
+    if (this.authenticated()) {
+      items.push({
+        active: url.startsWith('/settings'),
+        label: 'Settings',
+        routerLink: '/settings',
+      });
+    }
+
     if (this.authSession.user()?.role === 'admin') {
       items.push({
         active: url.startsWith('/ai-logs'),

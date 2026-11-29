@@ -1,0 +1,88 @@
+<syn-page-shell>
+  <syn-container>
+    <syn-stack page>
+      <syn-section-header title="Settings" headingId="settings-title" />
+      <section aria-labelledby="provider-title" [attr.aria-busy]="busy()">
+        <syn-stack>
+          <syn-section-header
+            title="AI provider"
+            headingId="provider-title"
+            description="Use your ChatGPT subscription for learning sessions."
+          />
+          <div role="status" aria-live="polite">
+            @if (notice()) {
+              <p>{{ notice() }}</p>
+            }
+            @if (busy()) {
+              <p>Updating connection…</p>
+            }
+          </div>
+          @if (error()) {
+            <p class="syn-error-message" role="alert">{{ error() }}</p>
+          }
+          @if (connection(); as connection) {
+            <syn-card>
+              <syn-stack>
+                <p class="syn-kicker">Active provider</p>
+                <h3 class="syn-heading-md">
+                  {{ connection.linked ? "ChatGPT" : "Together AI" }}
+                </h3>
+                @if (connection.linked) {
+                  <p>
+                    Assigned model:
+                    {{ connection.model ?? "Assigned on your first AI request" }}
+                  </p>
+                  <p>
+                    Learning sessions use ChatGPT. If a request fails, the error
+                    is shown without switching to Together AI.
+                  </p>
+                } @else {
+                  <p>Learning sessions currently use Together AI.</p>
+                }
+                @if (localLink) {
+                  <p>
+                    Link using the local API at 127.0.0.1, signed into the same
+                    Synaptic account as your hosted instance. After approval,
+                    return to Settings and select Refresh connection.
+                  </p>
+                } @else {
+                  <p>
+                    To link or reconnect ChatGPT, open your local Synaptic
+                    instance and sign into the same Synaptic account.
+                    Return here afterward and select Refresh connection.
+                  </p>
+                }
+                <div class="syn-inline-row">
+                  @if (localLink) {
+                    <syn-button
+                      [label]="connection.linked
+                        ? 'Reconnect ChatGPT' : 'Link ChatGPT'"
+                      [disabled]="busy()"
+                      (buttonClick)="link()"
+                    />
+                  }
+                  @if (connection.linked) {
+                    <syn-button
+                      label="Unlink"
+                      variant="secondary"
+                      [disabled]="busy()"
+                      (buttonClick)="unlink()"
+                    />
+                  }
+                </div>
+              </syn-stack>
+            </syn-card>
+          }
+          <div class="syn-inline-row">
+            <syn-button
+              label="Refresh connection"
+              variant="secondary"
+              [disabled]="busy()"
+              (buttonClick)="refresh()"
+            />
+          </div>
+        </syn-stack>
+      </section>
+    </syn-stack>
+  </syn-container>
+</syn-page-shell>

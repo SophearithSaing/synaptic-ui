@@ -6,6 +6,24 @@ This project was generated with [Angular CLI](https://github.com/angular/angular
 
 Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
 
+## ChatGPT connection
+
+Sign into Synaptic, then open **Settings → AI provider**. The development
+frontend offers **Link ChatGPT** and **Reconnect ChatGPT**; hosted builds
+direct users to their local instance. Models are assigned by the API,
+not selected in the frontend.
+
+For local linking, run `ng serve --host 127.0.0.1` and open
+`http://127.0.0.1:4200`. The development API URL is
+`http://127.0.0.1:3000` so the OAuth callback receives the login cookie.
+Configure the API to allow credentialed requests from that frontend origin.
+Sign in again if your previous session used `localhost`.
+
+After authorization, return to Settings and select **Refresh connection**.
+The API callback returns `204` and does not redirect back to the app.
+Use the same Synaptic account locally and on the hosted instance.
+Server configuration is described in [`docs/chatgpt.md`](docs/chatgpt.md).
+
 ## Code scaffolding
 
 Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
