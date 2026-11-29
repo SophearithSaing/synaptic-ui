@@ -12,6 +12,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, finalize, switchMap, tap } from 'rxjs';
 
 import { ChatGptService } from '../../chatgpt.service';
+import { AiTestService } from '../../ai-test.service';
+import { AiTestResult } from '../../models/ai-test.models';
 import { ChatGptConnection } from '../../models/chatgpt.models';
 import {
   SynButtonComponent,
@@ -33,10 +35,12 @@ import {
     SynStackComponent,
   ],
   templateUrl: './settings-page.component.html',
+  styleUrl: './settings-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPageComponent implements OnInit {
   private readonly chatGpt = inject(ChatGptService);
+  private readonly aiTest = inject(AiTestService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
 
@@ -45,6 +49,9 @@ export class SettingsPageComponent implements OnInit {
   public readonly busy = signal(false);
   public readonly error = signal<string | null>(null);
   public readonly notice = signal<string | null>(null);
+  public readonly testing = signal(false);
+  public readonly testResult = signal<AiTestResult | null>(null);
+  public readonly testError = signal<string | null>(null);
 
   /**
    * Loads provider settings on entry.
@@ -57,7 +64,7 @@ export class SettingsPageComponent implements OnInit {
    * Refreshes connection status after returning from authorization.
    */
   public refresh(): void {
-    if (this.busy()) {
+    if (this.busy() || this.testing()) {
       return;
     }
 
@@ -78,7 +85,7 @@ export class SettingsPageComponent implements OnInit {
    * Navigates the current browser to local ChatGPT authorization.
    */
   public link(): void {
-    if (!this.localLink || this.busy()) {
+    if (!this.localLink || this.busy() || this.testing()) {
       return;
     }
 
@@ -100,13 +107,15 @@ export class SettingsPageComponent implements OnInit {
    * Disconnects ChatGPT and reloads the active provider.
    */
   public unlink(): void {
-    if (this.busy() || !this.connection()?.linked) {
+    if (this.busy() || this.testing() || !this.connection()?.linked) {
       return;
     }
 
     this.busy.set(true);
     this.error.set(null);
     this.notice.set(null);
+    this.testResult.set(null);
+    this.testError.set(null);
     this.chatGpt.unlink().pipe(
       tap(({ revoked }): void => {
         this.connection.set({ linked: false, model: null });
@@ -123,6 +132,36 @@ export class SettingsPageComponent implements OnInit {
         this.connection.set(connection);
       },
       error: (error: unknown): void => this.showError(error),
+    });
+  }
+
+  /**
+   * Runs a user-requested inference test without retrying paid usage.
+   */
+  public testConnection(): void {
+    if (this.busy() || this.testing()) {
+      return;
+    }
+
+    this.testing.set(true);
+    this.testResult.set(null);
+    this.testError.set(null);
+    this.aiTest.test().pipe(
+      finalize((): void => this.testing.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (result: AiTestResult): void => this.testResult.set(result),
+      error: (error: unknown): void => {
+        const body: unknown = error instanceof HttpErrorResponse
+          ? error.error
+          : null;
+        const message: unknown = typeof body === 'string'
+          ? body
+          : (body as { message?: unknown } | null)?.message;
+
+        this.testError.set(typeof message === 'string' ? message
+          : 'Unable to test the AI connection. Please try again.');
+      },
     });
   }
 
